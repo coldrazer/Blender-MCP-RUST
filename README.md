@@ -179,6 +179,8 @@ python3 scripts/live_blender_smoke.py
 
 In Blender: **Edit → Preferences → Add-ons** → enable **Interface: MCP for Blender**. Press `N` in the 3D Viewport to view the **MCP for Blender** panel (the socket server auto-starts on launch).
 
+**Verified on Linux, 2026 12 26:** the smoke test passed end to end against Blender 5.0.1 on Ubuntu 26.04 (protocol 23, Safe Mode on, RustLiveSphere created in real Blender and verified at (1.0, 2.0, 3.0), and `import os` blocked before reaching Blender), alongside a full `cargo test --release` run of 29 passed and 0 failed. Full receipts in [VERIFICATION.md](VERIFICATION.md).
+
 ---
 
 ## MCP Client Configuration
