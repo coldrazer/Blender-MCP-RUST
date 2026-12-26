@@ -13,6 +13,10 @@ categories = ["command-line-utilities", "multimedia::rendering"]
 name = "blender-mcp-rust"
 path = "src/main.rs"
 
+[[bench]]
+name = "mcp_benchmarks"
+harness = false
+
 [dependencies]
 base64 = "0.22"
 clap = { version = "4", features = ["derive"] }

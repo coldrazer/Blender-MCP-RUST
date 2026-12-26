@@ -1,9 +1,9 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use crate::config::{env_bool, ENV_APPS, ENV_OPENAI_FORMS};
+use crate::config::{ENV_APPS, ENV_OPENAI_FORMS, env_bool};
 
 pub const APPS_EXTENSION: &str = "io.modelcontextprotocol/ui";
 pub const APP_MIME_TYPE: &str = "text/html;profile=mcp-app";

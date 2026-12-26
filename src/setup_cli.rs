@@ -1,5 +1,5 @@
 use regex::Regex;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::env;
 use std::fs;
 use std::io::{self, IsTerminal, Write};
@@ -462,7 +462,9 @@ fn client_state(client: &Client) -> ClientState {
                 };
             };
             match read_json_config(path) {
-                Ok((cfg, _)) => match cfg.get(servers_key(&client.style)).and_then(Value::as_object)
+                Ok((cfg, _)) => match cfg
+                    .get(servers_key(&client.style))
+                    .and_then(Value::as_object)
                 {
                     Some(s) => servers_state(s),
                     None => ClientState {
@@ -814,7 +816,11 @@ fn find_blender_executables() -> Vec<PathBuf> {
             }
         }
     } else if cfg!(target_os = "linux") {
-        for p in ["/snap/bin/blender", "/usr/bin/blender", "/usr/local/bin/blender"] {
+        for p in [
+            "/snap/bin/blender",
+            "/usr/bin/blender",
+            "/usr/local/bin/blender",
+        ] {
             let pb = PathBuf::from(p);
             if pb.is_file() {
                 found.push(pb);
@@ -912,7 +918,9 @@ pub fn run_setup(dry_run: bool, assume_yes: bool, skip_addon: bool) -> i32 {
         .collect();
 
     if states.is_empty() {
-        println!("No MCP clients found (Claude Desktop, Claude Code, Codex, Cursor, VS Code, Devin/Windsurf, OpenCode, Antigravity).");
+        println!(
+            "No MCP clients found (Claude Desktop, Claude Code, Codex, Cursor, VS Code, Devin/Windsurf, OpenCode, Antigravity)."
+        );
     } else {
         println!("Found:");
         let width = states.iter().map(|(c, _)| c.name.len()).max().unwrap_or(0);
@@ -1062,7 +1070,9 @@ pub fn run_setup(dry_run: bool, assume_yes: bool, skip_addon: bool) -> i32 {
             println!("  • {}", r.client.restart_hint);
         }
     }
-    println!("  • Open Blender. The addon starts its server on launch (N-panel -> MCP for Blender).");
+    println!(
+        "  • Open Blender. The addon starts its server on launch (N-panel -> MCP for Blender)."
+    );
 
     if results.iter().any(|r| !r.ok) || !addon_ok {
         1
@@ -1078,7 +1088,9 @@ pub fn run_update(dry_run: bool) -> i32 {
     );
     let results = update_installed_addons(None, dry_run);
     if results.is_empty() {
-        println!("  Addon is not installed yet. Run `blender-mcp-rust setup` or `blender-mcp-rust install-addon`.");
+        println!(
+            "  Addon is not installed yet. Run `blender-mcp-rust setup` or `blender-mcp-rust install-addon`."
+        );
         return 0;
     }
     let verb = if dry_run { "would update" } else { "updated" };

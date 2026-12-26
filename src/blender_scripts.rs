@@ -139,10 +139,7 @@ pub fn format_scene_summary(data: &Value, fields: &[String]) -> String {
             .get("world_hdri")
             .and_then(Value::as_str)
             .unwrap_or("none");
-        let unit_scale = st
-            .get("unit_scale")
-            .and_then(Value::as_f64)
-            .unwrap_or(1.0);
+        let unit_scale = st.get("unit_scale").and_then(Value::as_f64).unwrap_or(1.0);
         lines.push(format!(
             "{file} | engine {engine} | frames {f0}-{f1} (now {f2}) at {fps} fps | {rx}x{ry} | camera {camera} | HDRI {hdri} | unit scale {unit_scale}"
         ));

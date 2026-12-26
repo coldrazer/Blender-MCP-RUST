@@ -81,7 +81,11 @@ async fn main() -> ExitCode {
                     1
                 } else {
                     for d in &dirs {
-                        let marker = if d.is_dir() { " (exists)" } else { " (missing)" };
+                        let marker = if d.is_dir() {
+                            " (exists)"
+                        } else {
+                            " (missing)"
+                        };
                         println!("{}{marker}", d.display());
                     }
                     let existing = find_existing_addon_installs(Some(&dirs));

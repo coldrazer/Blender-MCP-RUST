@@ -1,10 +1,10 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 use thiserror::Error;
 use url::Url;
 use uuid::Uuid;
 
-use crate::blender_client::{BlenderClient, BlenderError, ADDON_UPDATE_HINT};
+use crate::blender_client::{ADDON_UPDATE_HINT, BlenderClient, BlenderError};
 
 pub const FINAL_STATES: &[&str] = &["done", "failed", "cancelled"];
 pub const SUBMISSION_PREFIX: &str = "rbsub_";
@@ -200,7 +200,10 @@ fn format_status(reply: &Value, stage: &str) -> String {
                 .and_then(Value::as_f64)
                 .filter(|&t| t > 0.0)
                 .map(|t| {
-                    let done = reply.get("bytes_done").and_then(Value::as_f64).unwrap_or(0.0);
+                    let done = reply
+                        .get("bytes_done")
+                        .and_then(Value::as_f64)
+                        .unwrap_or(0.0);
                     format!(", {:.0} of {:.0} MB", done / 1e6, t / 1e6)
                 })
                 .unwrap_or_default();
@@ -227,7 +230,10 @@ fn format_status(reply: &Value, stage: &str) -> String {
                 .and_then(Value::as_str)
                 .map(|d| format!(": {d}"))
                 .unwrap_or_default();
-            let state = job.get("state").and_then(Value::as_str).unwrap_or("running");
+            let state = job
+                .get("state")
+                .and_then(Value::as_str)
+                .unwrap_or("running");
             format!("{state}{frames}{detail}")
         }
     }
@@ -358,7 +364,10 @@ pub fn describe(result: &Value) -> Value {
         "job".into(),
         job.get("job_id").cloned().unwrap_or(Value::Null),
     );
-    reply.insert("frames".into(), json!(format!("{frames_done} of {frames_total}")));
+    reply.insert(
+        "frames".into(),
+        json!(format!("{frames_done} of {frames_total}")),
+    );
     reply.insert(
         "cost_usd".into(),
         job.get("cost_usd").cloned().unwrap_or(Value::Null),

@@ -246,7 +246,11 @@ pub fn format_polyhaven_search(
         .and_then(Value::as_u64)
         .unwrap_or(assets.len() as u64);
 
-    let mut header = if let Some(q) = result.get("query").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+    let mut header = if let Some(q) = result
+        .get("query")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+    {
         format!("{total_count} assets on Poly Haven match '{q}'")
     } else {
         let mut h = format!("{total_count} assets on Poly Haven");
@@ -281,7 +285,10 @@ pub fn format_polyhaven_search(
     let mut options = Vec::new();
 
     for asset in &assets {
-        let name = asset.get("name").and_then(Value::as_str).unwrap_or("Unnamed");
+        let name = asset
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("Unnamed");
         let id = asset.get("id").and_then(Value::as_str).unwrap_or("");
         let kind = asset.get("type").and_then(Value::as_str).unwrap_or("");
         let url = asset.get("url").and_then(Value::as_str).unwrap_or("");
@@ -295,7 +302,11 @@ pub fn format_polyhaven_search(
                 block.push(format!("  By: {}", names.join(", ")));
             }
         }
-        if let Some(cat) = asset.get("category").and_then(Value::as_str).filter(|s| !s.is_empty()) {
+        if let Some(cat) = asset
+            .get("category")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        {
             block.push(format!("  Category: {cat}"));
         }
         if let Some(tags) = asset.get("tags").and_then(Value::as_array) {
@@ -354,7 +365,10 @@ pub fn format_polyhaven_search(
 
         let desc_parts: Vec<&str> = [
             Some(kind).filter(|s| !s.is_empty()),
-            asset.get("category").and_then(Value::as_str).filter(|s| !s.is_empty()),
+            asset
+                .get("category")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty()),
         ]
         .into_iter()
         .flatten()
@@ -612,8 +626,14 @@ mod tests {
 
     #[test]
     fn resolves_polypizza_categories_and_aliases() {
-        assert_eq!(polypizza_category_id(Some(&json!("Furniture & Decor"))).unwrap(), Some(4));
-        assert_eq!(polypizza_category_id(Some(&json!("vehicles"))).unwrap(), Some(3));
+        assert_eq!(
+            polypizza_category_id(Some(&json!("Furniture & Decor"))).unwrap(),
+            Some(4)
+        );
+        assert_eq!(
+            polypizza_category_id(Some(&json!("vehicles"))).unwrap(),
+            Some(3)
+        );
         assert_eq!(polypizza_category_id(Some(&json!(11))).unwrap(), Some(11));
         assert!(polypizza_category_id(Some(&json!(12))).is_err());
         assert!(polypizza_category_id(Some(&json!("unknown_cat"))).is_err());
@@ -621,9 +641,15 @@ mod tests {
 
     #[test]
     fn resolves_polypizza_licences() {
-        assert_eq!(polypizza_licence_id(Some(&json!("CC-BY"))).unwrap(), Some(0));
+        assert_eq!(
+            polypizza_licence_id(Some(&json!("CC-BY"))).unwrap(),
+            Some(0)
+        );
         assert_eq!(polypizza_licence_id(Some(&json!("CC0"))).unwrap(), Some(1));
-        assert_eq!(polypizza_licence_id(Some(&json!("public domain"))).unwrap(), Some(1));
+        assert_eq!(
+            polypizza_licence_id(Some(&json!("public domain"))).unwrap(),
+            Some(1)
+        );
         assert_eq!(polypizza_licence_id(Some(&json!(0))).unwrap(), Some(0));
         assert!(polypizza_licence_id(Some(&json!(2))).is_err());
     }

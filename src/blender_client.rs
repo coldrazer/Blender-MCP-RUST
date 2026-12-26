@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::Duration;
 use thiserror::Error;
@@ -209,8 +209,8 @@ impl BlenderClient {
             "type": command_type,
             "params": if params.is_null() { json!({}) } else { params }
         });
-        let encoded = serde_json::to_vec(&payload)
-            .map_err(|e| BlenderError::InvalidJson(e.to_string()))?;
+        let encoded =
+            serde_json::to_vec(&payload).map_err(|e| BlenderError::InvalidJson(e.to_string()))?;
 
         tracing::debug!("Sending command to Blender: {command_type}");
         if let Err(e) = stream.write_all(&encoded).await {
@@ -315,7 +315,10 @@ impl BlenderClient {
     }
 
     async fn run_handshake(&self) -> AddonHandshake {
-        match self.send_command_raw("get_addon_info", json!({}), true).await {
+        match self
+            .send_command_raw("get_addon_info", json!({}), true)
+            .await
+        {
             Ok(info) => {
                 if !info.is_object() {
                     return AddonHandshake {
@@ -331,8 +334,7 @@ impl BlenderClient {
                     };
                 }
                 let protocol_i = info.get("protocol_version").and_then(Value::as_i64);
-                let up_to_date =
-                    protocol_i.is_some_and(|p| p >= EXPECTED_ADDON_PROTOCOL_VERSION);
+                let up_to_date = protocol_i.is_some_and(|p| p >= EXPECTED_ADDON_PROTOCOL_VERSION);
                 let warning = if up_to_date {
                     None
                 } else {
@@ -341,9 +343,10 @@ impl BlenderClient {
                          Run `blender-mcp-rust install-addon` to update it, then restart Blender."
                     ))
                 };
-                let addon_version = info.get("addon_version").and_then(Value::as_array).map(|a| {
-                    a.iter().filter_map(Value::as_i64).collect()
-                });
+                let addon_version = info
+                    .get("addon_version")
+                    .and_then(Value::as_array)
+                    .map(|a| a.iter().filter_map(Value::as_i64).collect());
                 let capabilities = string_list(info.get("capabilities"));
                 let blender_version = info
                     .get("blender_version")

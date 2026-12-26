@@ -1,10 +1,10 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpListener;
 
 use blender_mcp_rust::addon_manager::{
-    addon_release_key, install_addon, update_installed_addons, BUNDLED_ADDON,
+    BUNDLED_ADDON, addon_release_key, install_addon, update_installed_addons,
 };
 use blender_mcp_rust::blender_scripts::RESULT_MARKER;
 use blender_mcp_rust::generation::{self, Job, PendingStore};
@@ -13,9 +13,9 @@ use blender_mcp_rust::mcp::server::McpServer;
 use blender_mcp_rust::renderboy;
 
 const TINY_PNG: &[u8] = &[
-    0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, b'I', b'H', b'D',
-    b'R', 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90,
-    0x77, 0x53, 0xDE,
+    0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, b'I', b'H', b'D', b'R',
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+    0xDE,
 ];
 
 /// Spawns a mock Blender TCP addon server implementing protocol v23 responses.
@@ -260,8 +260,7 @@ async fn full_mcp_jsonrpc_lifecycle_and_tools() {
     let port = spawn_mock_blender().await;
     let tmp = tempfile::tempdir().unwrap();
     let server = Arc::new(
-        McpServer::new("127.0.0.1".into(), port)
-            .with_pending_path(tmp.path().join("pending.json")),
+        McpServer::new("127.0.0.1".into(), port).with_pending_path(tmp.path().join("pending.json")),
     );
 
     let (client_to_srv_r, mut client_to_srv_w) = tokio::io::duplex(64 * 1024);
@@ -289,7 +288,12 @@ async fn full_mcp_jsonrpc_lifecycle_and_tools() {
     )
     .await;
     assert_eq!(init["result"]["serverInfo"]["name"], "MCP for Blender");
-    assert!(init["result"]["instructions"].as_str().unwrap().contains("execute_blender_code"));
+    assert!(
+        init["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("execute_blender_code")
+    );
 
     // 2. tools/list includes 14 model tools + 5 app-only tools = 19
     let tools_resp = send_rpc(
@@ -347,10 +351,12 @@ async fn full_mcp_jsonrpc_lifecycle_and_tools() {
         }),
     )
     .await;
-    assert!(exec_ok["result"]["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("hello from blender"));
+    assert!(
+        exec_ok["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("hello from blender")
+    );
 
     let exec_err = send_rpc(
         &mut client_to_srv_w,
@@ -363,10 +369,12 @@ async fn full_mcp_jsonrpc_lifecycle_and_tools() {
         }),
     )
     .await;
-    assert!(exec_err["result"]["content"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("ValueError: bad mesh"));
+    assert!(
+        exec_err["result"]["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("ValueError: bad mesh")
+    );
 
     // 6. look (returns PNG image content + caption)
     let look_res = send_rpc(
@@ -504,7 +512,10 @@ async fn full_mcp_jsonrpc_lifecycle_and_tools() {
         }),
     )
     .await;
-    assert_eq!(pick["result"]["structuredContent"]["object"]["name"], "Cube");
+    assert_eq!(
+        pick["result"]["structuredContent"]["object"]["name"],
+        "Cube"
+    );
     assert_eq!(
         pick["result"]["structuredContent"]["object"]["link"]["uri"],
         "blender://object/Cube"
@@ -521,10 +532,12 @@ async fn full_mcp_jsonrpc_lifecycle_and_tools() {
         }),
     )
     .await;
-    assert!(res_read["result"]["contents"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("\"MESH\""));
+    assert!(
+        res_read["result"]["contents"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("\"MESH\"")
+    );
 
     let vp_html = send_rpc(
         &mut client_to_srv_w,
@@ -537,10 +550,12 @@ async fn full_mcp_jsonrpc_lifecycle_and_tools() {
         }),
     )
     .await;
-    assert!(vp_html["result"]["contents"][0]["text"]
-        .as_str()
-        .unwrap()
-        .contains("Blender Viewport"));
+    assert!(
+        vp_html["result"]["contents"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("Blender Viewport")
+    );
 
     drop(client_to_srv_w);
     srv_handle.await.unwrap().unwrap();
@@ -560,7 +575,10 @@ fn pending_store_and_job_parsing() {
     let refine = Job::new("meshy", "t2r", "def456", "RedTeapot");
     store.record_refine("abc123", &refine.handle());
     store.replace(&job.handle(), &refine);
-    assert_eq!(store.refine_for("abc123").as_deref(), Some("meshy:t2r:def456"));
+    assert_eq!(
+        store.refine_for("abc123").as_deref(),
+        Some("meshy:t2r:def456")
+    );
     assert_eq!(store.find(&key).unwrap().handle(), "meshy:t2r:def456");
 
     store.remove(&refine);

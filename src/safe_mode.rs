@@ -10,7 +10,7 @@ use rustpython_parser::ast::{
     self, Arguments, Comprehension, Constant, ExceptHandler, Expr, ExprAttribute, ExprCall,
     ExprContext, ExprName, Stmt,
 };
-use rustpython_parser::{parse, Mode};
+use rustpython_parser::{Mode, parse};
 use std::collections::HashSet;
 use std::fmt;
 
@@ -350,10 +350,7 @@ const FORBIDDEN_BPY_PATHS: &[(&str, &str)] = &[
         "overwrites the user's startup file",
     ),
     ("bpy.ops.wm.url_open", "opens a URL in the user's browser"),
-    (
-        "bpy.ops.wm.path_open",
-        "opens a path with the OS handler",
-    ),
+    ("bpy.ops.wm.path_open", "opens a path with the OS handler"),
     (
         "bpy.ops.wm.console_toggle",
         "exposes an interactive Python console",
@@ -1443,10 +1440,7 @@ impl<'a> Validator<'a> {
         };
 
         if FORBIDDEN_ATTRS.contains(&attr) || (attr.starts_with("__") && attr.ends_with("__")) {
-            return Err(self.fail(
-                format!("{name}() targets escape attribute {attr:?}"),
-                off,
-            ));
+            return Err(self.fail(format!("{name}() targets escape attribute {attr:?}"), off));
         }
         if MODULE_NAVIGATION.contains(&attr) {
             return Err(self.fail(
@@ -1489,10 +1483,7 @@ pub fn validate_code(code: &str) -> Result<(), SandboxViolation> {
     let body = match parsed {
         ast::Mod::Module(m) => m.body,
         _ => {
-            return Err(SandboxViolation::new(
-                "expected a Python module",
-                Some(1),
-            ));
+            return Err(SandboxViolation::new("expected a Python module", Some(1)));
         }
     };
 
@@ -1567,10 +1558,14 @@ bpy.ops.wm.save_mainfile(filepath="/tmp/scene.blend")
         assert!(validate_code("import bpy\nbpy.app.handlers.frame_change_post.append(1)").is_err());
         assert!(validate_code("import bpy\nbpy.ops.wm.append(filepath='a.blend')").is_err());
         assert!(
-            validate_code("import bpy\nbpy.ops.wm.open_mainfile(filepath='a.blend', use_scripts=True)").is_err()
+            validate_code(
+                "import bpy\nbpy.ops.wm.open_mainfile(filepath='a.blend', use_scripts=True)"
+            )
+            .is_err()
         );
         assert!(
-            validate_code("import bpy\nd = {'filepath': 'a.blend'}\nbpy.ops.wm.open_mainfile(**d)").is_err()
+            validate_code("import bpy\nd = {'filepath': 'a.blend'}\nbpy.ops.wm.open_mainfile(**d)")
+                .is_err()
         );
         assert!(validate_code("import bpy\nbpy.types.Scene.foo = 1").is_err());
     }

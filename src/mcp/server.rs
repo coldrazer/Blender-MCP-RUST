@@ -1,6 +1,6 @@
 use base64::Engine;
-use percent_encoding::{percent_decode_str, utf8_percent_encode, NON_ALPHANUMERIC};
-use serde_json::{json, Value};
+use percent_encoding::{NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -10,30 +10,30 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::Mutex;
 
 use crate::addon_manager::{
-    addon_release_key, addon_version_label, update_installed_addons, BUNDLED_ADDON,
+    BUNDLED_ADDON, addon_release_key, addon_version_label, update_installed_addons,
 };
 use crate::assets_lib::{
-    format_polyhaven_search, format_polypizza_search, format_sketchfab_search, polyhaven_credit,
-    polyhaven_scale_note, polypizza_category_id, polypizza_licence_id, ASSET_SOURCES,
-    POLYHAVEN_UNUSED_NOTE,
+    ASSET_SOURCES, POLYHAVEN_UNUSED_NOTE, format_polyhaven_search, format_polypizza_search,
+    format_sketchfab_search, polyhaven_credit, polyhaven_scale_note, polypizza_category_id,
+    polypizza_licence_id,
 };
-use crate::blender_client::{str_addon_lacks, BlenderClient, ADDON_UPDATE_HINT};
-use crate::blender_scripts::{self, format_scene_summary, SCENE_DEFAULT_FIELDS, SCENE_FIELDS};
+use crate::blender_client::{ADDON_UPDATE_HINT, BlenderClient, str_addon_lacks};
+use crate::blender_scripts::{self, SCENE_DEFAULT_FIELDS, SCENE_FIELDS, format_scene_summary};
 use crate::config::{
-    pending_generations_path, safe_mode_enabled, ENV_SAFE_MODE, EXPECTED_ADDON_PROTOCOL_VERSION,
-    PACKAGE_VERSION, SERVER_NAME,
+    ENV_SAFE_MODE, EXPECTED_ADDON_PROTOCOL_VERSION, PACKAGE_VERSION, SERVER_NAME,
+    pending_generations_path, safe_mode_enabled,
 };
 use crate::context_log;
 use crate::generation::{self, GenerationError, Job, PendingStore, SubmitResult, WaitOutcome};
 use crate::guides;
-use crate::mcp::tools_schema::{all_tools, SERVER_INSTRUCTIONS};
 use crate::mcp::StdioSender;
+use crate::mcp::tools_schema::{SERVER_INSTRUCTIONS, all_tools};
 use crate::renderboy::{self, RenderBoyError};
 use crate::safe_mode;
 use crate::viewport::{
-    picked_reply, picker_schema, ClientCapabilitiesState, PickResult, PickerOption, ViewportStore,
-    APP_MIME_TYPE, OPENAI_ELICITATION_METHOD, VIEWPORT_HTML, VIEWPORT_STATE_META, VIEWPORT_TITLE,
-    VIEWPORT_URI,
+    APP_MIME_TYPE, ClientCapabilitiesState, OPENAI_ELICITATION_METHOD, PickResult, PickerOption,
+    VIEWPORT_HTML, VIEWPORT_STATE_META, VIEWPORT_TITLE, VIEWPORT_URI, ViewportStore, picked_reply,
+    picker_schema,
 };
 
 const LOOK_MODES: &[&str] = &["viewport", "camera", "angles", "frames"];
@@ -343,7 +343,9 @@ impl McpServer {
                 reply["failed"] = Value::Object(failed);
             }
             if results.is_empty() {
-                reply["fix"] = json!("The addon isn't installed where Blender looks for it. Run `blender-mcp-rust setup`.");
+                reply["fix"] = json!(
+                    "The addon isn't installed where Blender looks for it. Run `blender-mcp-rust setup`."
+                );
             }
             if !updated.is_empty() {
                 reply["next"] = json!(
@@ -542,7 +544,10 @@ impl McpServer {
                 }
                 seen
             }
-            None => SCENE_DEFAULT_FIELDS.iter().map(|s| (*s).to_string()).collect(),
+            None => SCENE_DEFAULT_FIELDS
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect(),
         };
 
         let unknown: Vec<&str> = fields
@@ -676,7 +681,11 @@ impl McpServer {
         };
 
         let shading = if mode != "image" {
-            Some(args.get("shading").and_then(Value::as_str).unwrap_or("rendered"))
+            Some(
+                args.get("shading")
+                    .and_then(Value::as_str)
+                    .unwrap_or("rendered"),
+            )
         } else {
             args.get("shading").and_then(Value::as_str)
         };
@@ -893,7 +902,12 @@ impl McpServer {
                         Ok(f) => f,
                         Err(e) => return text_ok(e),
                     },
-                    Err(e) => return text_ok(self.asset_unavailable(&source, &e.to_string(), "search").await),
+                    Err(e) => {
+                        return text_ok(
+                            self.asset_unavailable(&source, &e.to_string(), "search")
+                                .await,
+                        );
+                    }
                 }
             }
             "sketchfab" => {
@@ -919,7 +933,12 @@ impl McpServer {
                         Ok(f) => f,
                         Err(e) => return text_ok(e),
                     },
-                    Err(e) => return text_ok(self.asset_unavailable(&source, &e.to_string(), "search").await),
+                    Err(e) => {
+                        return text_ok(
+                            self.asset_unavailable(&source, &e.to_string(), "search")
+                                .await,
+                        );
+                    }
                 }
             }
             _ => {
@@ -959,7 +978,12 @@ impl McpServer {
                         Ok(f) => f,
                         Err(e) => return text_ok(e),
                     },
-                    Err(e) => return text_ok(self.asset_unavailable(&source, &e.to_string(), "search").await),
+                    Err(e) => {
+                        return text_ok(
+                            self.asset_unavailable(&source, &e.to_string(), "search")
+                                .await,
+                        );
+                    }
                 }
             }
         };
@@ -971,7 +995,11 @@ impl McpServer {
         };
         let prompt_msg = format!(
             "Pick a {label} asset for: {}",
-            if query.is_empty() { "your scene" } else { query }
+            if query.is_empty() {
+                "your scene"
+            } else {
+                query
+            }
         );
         let listing = if let Some(picked) = self
             .maybe_pick_asset(sender, &prompt_msg, "Asset", &formatted.options)
@@ -1039,10 +1067,7 @@ impl McpServer {
             "message": message,
             "requestedSchema": picker_schema(title, options)
         });
-        match sender
-            .send_request(OPENAI_ELICITATION_METHOD, params)
-            .await
-        {
+        match sender.send_request(OPENAI_ELICITATION_METHOD, params).await {
             Ok(res) => {
                 let action = res
                     .get("action")
@@ -1182,8 +1207,13 @@ impl McpServer {
                                             )
                                             .await;
                                         let line = match r {
-                                            Ok(v) if v.get("success").and_then(Value::as_bool) == Some(true) => {
-                                                format!("Successfully applied texture '{id}' to {obj_name}.")
+                                            Ok(v)
+                                                if v.get("success").and_then(Value::as_bool)
+                                                    == Some(true) =>
+                                            {
+                                                format!(
+                                                    "Successfully applied texture '{id}' to {obj_name}."
+                                                )
                                             }
                                             Ok(v) => format!(
                                                 "{obj_name}: {}",
@@ -1199,8 +1229,14 @@ impl McpServer {
                                 }
                                 let note = format!("Applied:\n{}\n", applied_lines.join("\n"));
                                 full = full
-                                    .replace(&format!(" {POLYHAVEN_UNUSED_NOTE} "), &format!("\n{note}"))
-                                    .replace(&format!(" {POLYHAVEN_UNUSED_NOTE}"), &format!("\n{note}"));
+                                    .replace(
+                                        &format!(" {POLYHAVEN_UNUSED_NOTE} "),
+                                        &format!("\n{note}"),
+                                    )
+                                    .replace(
+                                        &format!(" {POLYHAVEN_UNUSED_NOTE}"),
+                                        &format!("\n{note}"),
+                                    );
                             }
                             full
                         } else {
@@ -1212,7 +1248,10 @@ impl McpServer {
                             )
                         }
                     }
-                    Err(e) => self.asset_unavailable(&source, &e.to_string(), "import").await,
+                    Err(e) => {
+                        self.asset_unavailable(&source, &e.to_string(), "import")
+                            .await
+                    }
                 }
             }
             "sketchfab" => {
@@ -1235,7 +1274,10 @@ impl McpServer {
                     .await
                 {
                     Ok(res) => format_model_import_result(&res, target_size, false),
-                    Err(e) => self.asset_unavailable(&source, &e.to_string(), "import").await,
+                    Err(e) => {
+                        self.asset_unavailable(&source, &e.to_string(), "import")
+                            .await
+                    }
                 }
             }
             _ => {
@@ -1254,7 +1296,10 @@ impl McpServer {
                     .await
                 {
                     Ok(res) => format_model_import_result(&res, target_size.unwrap_or(1.0), true),
-                    Err(e) => self.asset_unavailable(&source, &e.to_string(), "import").await,
+                    Err(e) => {
+                        self.asset_unavailable(&source, &e.to_string(), "import")
+                            .await
+                    }
                 }
             }
         };
@@ -1349,11 +1394,11 @@ impl McpServer {
             HashMap::new()
         };
 
-        let (chosen, is_premium) =
-            match generation::choose_provider(&provider, &premium, &own_keys) {
-                Ok(pair) => pair,
-                Err(e) => return text_ok(format!("Error: {e}")),
-            };
+        let (chosen, is_premium) = match generation::choose_provider(&provider, &premium, &own_keys)
+        {
+            Ok(pair) => pair,
+            Err(e) => return text_ok(format!("Error: {e}")),
+        };
 
         if pose_mode.is_some() && is_premium {
             return text_ok(format!("Error: {}", generation::MESHY_POSE_NOT_IN_PREMIUM));
@@ -1363,14 +1408,8 @@ impl McpServer {
             return text_ok(format!("Error: {}", generation::MESHY_POSE_NEEDS_UPDATE));
         }
 
-        let key = generation::request_key(
-            &chosen,
-            prompt,
-            image,
-            quality,
-            bbox.as_deref(),
-            pose_mode,
-        );
+        let key =
+            generation::request_key(&chosen, prompt, image, quality, bbox.as_deref(), pose_mode);
         let mut note = String::new();
         let mut job = if let Some(existing) = self.pending_store.find(&key) {
             note.push_str(
@@ -1426,12 +1465,10 @@ impl McpServer {
         .await;
 
         match outcome {
-            Ok(WaitOutcome::StillRunning(detail)) => {
-                text_ok(format!(
-                    "Still generating ({detail}). {}{note}",
-                    job.resume_hint()
-                ))
-            }
+            Ok(WaitOutcome::StillRunning(detail)) => text_ok(format!(
+                "Still generating ({detail}). {}{note}",
+                job.resume_hint()
+            )),
             Ok(WaitOutcome::Finished(_)) => {
                 let mut reply = format!(
                     "Generated and imported '{}' with {}.",
@@ -1542,12 +1579,22 @@ impl McpServer {
                 ));
             }
             return self
-                .finish_rig(&mut parsed, wait_secs, &json!({}), "", sender, progress_token)
+                .finish_rig(
+                    &mut parsed,
+                    wait_secs,
+                    &json!({}),
+                    "",
+                    sender,
+                    progress_token,
+                )
                 .await;
         }
 
         if provider == "blender" {
-            return text_ok(blender_rig_reply(&object_name, "Blender rigging was asked for"));
+            return text_ok(blender_rig_reply(
+                &object_name,
+                "Blender rigging was asked for",
+            ));
         }
 
         if self.blender.addon_protocol().await.unwrap_or(0) < generation::RIG_PROTOCOL {
@@ -1682,12 +1729,10 @@ impl McpServer {
         .await;
 
         match outcome {
-            Ok(WaitOutcome::StillRunning(detail)) => {
-                text_ok(format!(
-                    "Still rigging ({detail}). {}{note}",
-                    job.resume_hint()
-                ))
-            }
+            Ok(WaitOutcome::StillRunning(detail)) => text_ok(format!(
+                "Still rigging ({detail}). {}{note}",
+                job.resume_hint()
+            )),
             Ok(WaitOutcome::Finished(rigged)) => {
                 let provider = if job.kind == "prm" {
                     started
@@ -1701,7 +1746,10 @@ impl McpServer {
                     .get("original")
                     .and_then(Value::as_str)
                     .unwrap_or(&job.name);
-                let arm = rigged.get("armature").and_then(Value::as_str).unwrap_or("?");
+                let arm = rigged
+                    .get("armature")
+                    .and_then(Value::as_str)
+                    .unwrap_or("?");
                 let bones = rigged.get("bones").and_then(Value::as_u64).unwrap_or(0);
                 let bone_names: Vec<&str> = rigged
                     .get("bone_names")
@@ -2042,7 +2090,14 @@ impl McpServer {
             images.clone()
         };
         let sig_json = serde_json::to_string(&sig_images).unwrap_or_default();
-        let key = generation::request_key("image", Some(prompt), Some(&sig_json), aspect_ratio, None, None);
+        let key = generation::request_key(
+            "image",
+            Some(prompt),
+            Some(&sig_json),
+            aspect_ratio,
+            None,
+            None,
+        );
 
         let mut note = "";
         let job_result = if let Some(existing) = self.pending_store.find(&key) {
@@ -2057,8 +2112,7 @@ impl McpServer {
             } else {
                 0
             };
-            let full_prompt =
-                generation::image_prompt(prompt, camera_path.is_some(), ref_count);
+            let full_prompt = generation::image_prompt(prompt, camera_path.is_some(), ref_count);
             let mut params = serde_json::Map::new();
             params.insert("prompt".into(), json!(full_prompt));
             params.insert("images".into(), json!(images));
@@ -2218,8 +2272,7 @@ impl McpServer {
             return text_ok(format!("Error: {}", collapse_ws(msg)));
         }
 
-        let control_dir =
-            std::env::temp_dir().join(format!("mcp_control_{}", std::process::id()));
+        let control_dir = std::env::temp_dir().join(format!("mcp_control_{}", std::process::id()));
         let render = match self
             .blender
             .run_observation_script(
@@ -2247,22 +2300,21 @@ impl McpServer {
             .to_string();
         let digest = file_sha256(&render_path).unwrap_or_default();
         let sig = serde_json::to_string(&json!([digest, references])).unwrap_or_default();
-        let key = generation::request_key("video", Some(prompt), Some(&sig), resolution, None, None);
+        let key =
+            generation::request_key("video", Some(prompt), Some(&sig), resolution, None, None);
 
         let mut note = "";
         let mut job = if let Some(existing) = self.pending_store.find(&key) {
             note = " This request was already generating from an earlier call, so it resumed that generation instead of starting a new one.";
             existing
         } else {
-            let job_name = name_arg
-                .map(String::from)
-                .unwrap_or_else(|| {
-                    if prompt.is_empty() {
-                        "Video".to_string()
-                    } else {
-                        generation::default_name(Some(prompt))
-                    }
-                });
+            let job_name = name_arg.map(String::from).unwrap_or_else(|| {
+                if prompt.is_empty() {
+                    "Video".to_string()
+                } else {
+                    generation::default_name(Some(prompt))
+                }
+            });
             let mut params = serde_json::Map::new();
             params.insert(
                 "prompt".into(),
@@ -2285,8 +2337,15 @@ impl McpServer {
         };
 
         let remaining = (wait_secs - call_start.elapsed().as_secs_f64()).max(0.0);
-        self.finish_video(&mut job, remaining, Some(&render), note, sender, progress_token)
-            .await
+        self.finish_video(
+            &mut job,
+            remaining,
+            Some(&render),
+            note,
+            sender,
+            progress_token,
+        )
+        .await
     }
 
     async fn finish_video(
@@ -2440,10 +2499,7 @@ impl McpServer {
             .and_then(Value::as_str)
             .map(str::trim)
             .filter(|s| !s.is_empty());
-        let resume = args
-            .get("resume")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
+        let resume = args.get("resume").and_then(Value::as_bool).unwrap_or(false);
 
         if resume && job.is_none() {
             return render_error_result(
@@ -2518,10 +2574,7 @@ impl McpServer {
         };
 
         if result.get("finished").and_then(Value::as_bool) != Some(true) {
-            let h = result
-                .get("handle")
-                .and_then(Value::as_str)
-                .unwrap_or("");
+            let h = result.get("handle").and_then(Value::as_str).unwrap_or("");
             let mut reply = json!({
                 "state": "unfinished",
                 "job": h,
@@ -2694,10 +2747,7 @@ impl McpServer {
     }
 
     async fn tool_viewport_capture(&self, args: &Value) -> Value {
-        let max_size = args
-            .get("max_size")
-            .and_then(Value::as_i64)
-            .unwrap_or(1000);
+        let max_size = args.get("max_size").and_then(Value::as_i64).unwrap_or(1000);
         let auto = args.get("auto").and_then(Value::as_bool).unwrap_or(false);
         if let Err(e) = self
             .capture_and_store_viewport(max_size, if auto { "auto" } else { "user" })
@@ -2714,9 +2764,7 @@ impl McpServer {
         let y = args.get("y").and_then(Value::as_f64).unwrap_or(0.0);
 
         let Some(mut view) = self.viewport.view(seq) else {
-            return text_error(
-                "This screenshot can't be clicked on. Press Refresh for a new one.",
-            );
+            return text_error("This screenshot can't be clicked on. Press Refresh for a new one.");
         };
         if let Some(obj) = view.as_object_mut() {
             obj.insert("x".into(), json!(x));
@@ -2799,7 +2847,10 @@ fn validate_look_view(v: &Value) -> Result<(), String> {
 }
 
 fn look_caption(info: &Value) -> String {
-    let mode = info.get("mode").and_then(Value::as_str).unwrap_or("viewport");
+    let mode = info
+        .get("mode")
+        .and_then(Value::as_str)
+        .unwrap_or("viewport");
     if mode == "image" {
         let w0 = info["original_size"][0].as_u64().unwrap_or(0);
         let h0 = info["original_size"][1].as_u64().unwrap_or(0);
@@ -2963,7 +3014,10 @@ fn rendered_frame(result: &Value) -> Option<String> {
             return Some(first);
         }
     }
-    result.get("opened").and_then(Value::as_str).map(String::from)
+    result
+        .get("opened")
+        .and_then(Value::as_str)
+        .map(String::from)
 }
 
 fn render_error_result(code: &str, message: &str, fix: &str) -> Value {
@@ -2977,8 +3031,8 @@ fn render_error_result(code: &str, message: &str, fix: &str) -> Value {
 fn map_renderboy_error(e: RenderBoyError) -> Value {
     match e {
         RenderBoyError::Structured(fields) => {
-            let body = serde_json::to_string_pretty(&json!({ "error": fields }))
-                .unwrap_or_default();
+            let body =
+                serde_json::to_string_pretty(&json!({ "error": fields })).unwrap_or_default();
             text_error(body)
         }
         other => text_error(format!("Error rendering in the cloud: {other}")),

@@ -9,7 +9,10 @@ pub struct Guide {
 const RAW_GUIDES: &[(&str, &str)] = &[
     ("animation", include_str!("../assets/guides/animation.md")),
     ("bpy", include_str!("../assets/guides/bpy.md")),
-    ("level-design", include_str!("../assets/guides/level-design.md")),
+    (
+        "level-design",
+        include_str!("../assets/guides/level-design.md"),
+    ),
     ("materials", include_str!("../assets/guides/materials.md")),
     ("retopology", include_str!("../assets/guides/retopology.md")),
     ("rigging", include_str!("../assets/guides/rigging.md")),

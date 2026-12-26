@@ -1,6 +1,6 @@
 use base64::Engine;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::fs;
@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use thiserror::Error;
 
-use crate::blender_client::{BlenderClient, BlenderError, ADDON_UPDATE_HINT};
+use crate::blender_client::{ADDON_UPDATE_HINT, BlenderClient, BlenderError};
 
 pub const PROVIDERS: &[&str] = &["tripo", "hunyuan3d", "hyper3d", "meshy"];
 pub const WORLD_PROVIDERS: &[&str] = &["worldlabs"];
@@ -265,7 +265,9 @@ pub fn process_bbox(bbox: Option<&[f64]>) -> Result<Option<Vec<i64>>, Generation
         return Ok(Some(b.iter().map(|&v| v.round() as i64).collect()));
     }
     let max_v = b.iter().copied().fold(0.0_f64, f64::max);
-    Ok(Some(b.iter().map(|&v| (v / max_v * 100.0) as i64).collect()))
+    Ok(Some(
+        b.iter().map(|&v| (v / max_v * 100.0) as i64).collect(),
+    ))
 }
 
 pub fn choose_provider(
@@ -582,8 +584,9 @@ fn rodin_images(image: &str) -> Result<Vec<Value>, GenerationError> {
 
     let mut out = Vec::new();
     for p in paths.drain(..) {
-        let data = fs::read(&p)
-            .map_err(|e| GenerationError::Message(format!("Failed to read {}: {e}", p.display())))?;
+        let data = fs::read(&p).map_err(|e| {
+            GenerationError::Message(format!("Failed to read {}: {e}", p.display()))
+        })?;
         if !is_image_bytes(&data) {
             return Err(GenerationError::Message(format!(
                 "Not a PNG, JPEG or WebP image: {}",
@@ -996,13 +999,21 @@ async fn poll_once(client: &BlenderClient, job: &Job) -> Result<PollState, Gener
     }
 
     if job.provider == "tripo" && job.kind == "task" {
-        let res = gen_send(client, "poll_tripo_job_status", json!({ "task_id": job.ident })).await?;
+        let res = gen_send(
+            client,
+            "poll_tripo_job_status",
+            json!({ "task_id": job.ident }),
+        )
+        .await?;
         let status = res
             .get("status")
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_ascii_lowercase();
-        if matches!(status.as_str(), "failed" | "cancelled" | "banned" | "expired") {
+        if matches!(
+            status.as_str(),
+            "failed" | "cancelled" | "banned" | "expired"
+        ) {
             let err = res
                 .get("error")
                 .and_then(Value::as_str)
@@ -1046,7 +1057,10 @@ async fn poll_once(client: &BlenderClient, job: &Job) -> Result<PollState, Gener
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_ascii_uppercase();
-        if !matches!(status.as_str(), "COMPLETED" | "IN_QUEUE" | "IN_PROGRESS" | "") {
+        if !matches!(
+            status.as_str(),
+            "COMPLETED" | "IN_QUEUE" | "IN_PROGRESS" | ""
+        ) {
             let err = res
                 .get("error")
                 .and_then(Value::as_str)
@@ -1207,7 +1221,11 @@ async fn import_result(
         )
         .await?
     } else if job.provider == "hyper3d" {
-        let uuid = job.ident.split_once('|').map(|(u, _)| u).unwrap_or(&job.ident);
+        let uuid = job
+            .ident
+            .split_once('|')
+            .map(|(u, _)| u)
+            .unwrap_or(&job.ident);
         gen_send(
             client,
             "import_generated_asset",
@@ -1252,10 +1270,9 @@ async fn start_refine(
         )
         .await?;
         relay_error(&res)?;
-        let tid = res
-            .get("task_id")
-            .and_then(Value::as_str)
-            .ok_or_else(|| GenerationError::Message(format!("Meshy returned no refine task: {res}")))?;
+        let tid = res.get("task_id").and_then(Value::as_str).ok_or_else(|| {
+            GenerationError::Message(format!("Meshy returned no refine task: {res}"))
+        })?;
         let rj = Job::new("meshy", "t2r", tid, &job.name);
         if let Some(p) = pending {
             p.record_refine(&preview_id, &rj.handle());

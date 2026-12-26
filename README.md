@@ -1,22 +1,123 @@
+<div align="center">
+
+<img src="assets/banner.jpg" alt="Blender-MCP-RUST — Pure Rust Model Context Protocol Server for Blender" width="100%" />
+
+<br />
+
 # Blender-MCP-RUST
 
-A **pure Rust** rebuild of the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server for **Blender** (protocol v23 compatible with [ahujasid/mcp-for-blender](https://github.com/ahujasid/mcp-for-blender)).
+**A pure Rust, zero-Python-runtime Model Context Protocol (MCP) server for Blender.**
 
-Connect Claude Desktop, Claude Code, Cursor, VS Code, Codex, OpenCode, Antigravity, or any MCP-compatible AI client directly to your live Blender session with a single native binary — no Python runtime or `uv` required to run the MCP server.
+*Protocol v23 wire-compatible rebuild of [`ahujasid/mcp-for-blender`](https://github.com/ahujasid/mcp-for-blender) — compiled into a single 5.9 MB native binary with a built-in pure-Rust Python 3 AST Safe Mode validator.*
+
+[![CI](https://github.com/coldrazer/Blender-MCP-RUST/actions/workflows/ci.yml/badge.svg)](https://github.com/coldrazer/Blender-MCP-RUST/actions/workflows/ci.yml)
+[![Rust](https://img.shields.io/badge/Rust-Edition%202024-DE5833?logo=rust&logoColor=white)](Cargo.toml)
+[![Protocol](https://img.shields.io/badge/Blender%20Protocol-v23-EA7600?logo=blender&logoColor=white)](src/blender_client.rs)
+[![MCP](https://img.shields.io/badge/MCP-JSON--RPC%202.0-38BDF8)](src/mcp/mod.rs)
+[![License](https://img.shields.io/badge/License-Apache--2.0-2DD4BF)](LICENSE)
+
+[Quickstart](#-quickstart) · [Benchmarks](#-benchmarks--performance) · [Architecture](#-architecture) · [Tools & Resources](#-mcp-tools--resources) · [Safe Mode](#-safe-mode-security) · [Client Setup](#-mcp-client-configuration)
+
+</div>
 
 ---
 
-## Highlights
+## Why Blender-MCP-RUST?
 
-- **Single native Rust binary**: Fast startup, low memory footprint, async Tokio stdio JSON-RPC 2.0 transport and serialized TCP socket client.
-- **Full MCP Tool & Resource Parity**:
-  - **14 model-facing tools**: `get_addon_status`, `get_scene_info`, `execute_blender_code`, `look`, `search_assets`, `import_asset`, `generate_3d`, `rig_model`, `generate_gaussian_world`, `generate_image`, `generate_video`, `render_cloud`, `disable_telemetry`, `record_trajectory_feedback`.
-  - **5 MCP Apps / OpenAI extension tools**: `search_mentions`, `open_viewport`, `viewport_latest`, `viewport_capture`, `viewport_pick` (plus visual asset picker elicitation).
-  - **4 MCP resources**: `ui://mcp-for-blender/viewport-v2`, `blender://object/{name}`, `blender://material/{name}`, `blender://collection/{name}`.
-- **Pure-Rust Safe Mode (`BLENDER_MCP_SAFE_MODE=1`)**: Uses `rustpython-parser` to parse and validate every `execute_blender_code` script against a deny-by-default Python 3 AST allowlist before any byte reaches Blender — blocking `os`/`subprocess`/`open`/`eval`/`exec`, dunder escapes, module laundering, persistent handlers/timers/drivers/classes, and external `.blend` script execution (`use_scripts=True`).
-- **Protocol v23 Wire Compatibility**: Works seamlessly with both the bundled Apache-2.0 Blender bridge addon (`addon/blender_mcp_rust.py`, embedded directly inside the binary) and existing `MCP for Blender` Blender addon installations.
-- **Privacy First**: Zero remote telemetry uploads. Optional local-only context size logging via `BLENDER_MCP_CONTEXT_LOG=1`.
-- **Built-in Setup & Addon CLI**: Auto-detects installed MCP clients, updates JSON/JSONC/TOML configs with `.bak` backups, and installs/enables the Blender addon.
+| Metric | **Blender-MCP-RUST** | Python 3 Baseline | Improvement |
+|---|---:|---:|---:|
+| **MCP Session Handshake** (`initialize` + `tools/list`) | **5.4 ms** | 64.8 ms | **12.1× faster** |
+| **CLI Cold Start** | **3.4 ms** | 12.9 ms | **3.7× faster** |
+| **Peak Resident Memory (RSS)** | **6.6 MB** | 28.4 MB | **4.3× lower** |
+| **Safe Mode AST Validation** (medium 25-line `bpy` script) | **68.8 µs** | 755.5 µs | **11.0× faster** |
+| **Hostile Script Rejection** (`bpy.ops` laundering) | **3.8 µs** | 66.4 µs | **17.3× faster** |
+| **End-to-End MCP + TCP Round-Trip** (`execute_blender_code`) | **60.2 µs** | — | **17.3k ops/sec** |
+| **Deployment Artifact** | **1 binary (5.9 MB)** | Python + `uv` + venv | **Zero runtime deps** |
+
+- **Zero Python/uv friction on the server side**: No `spawn uvx ENOENT`, conda conflicts, or virtualenv drift.
+- **Full Protocol v23 Compatibility**: Works out of the box with both the bundled Apache-2.0 bridge addon ([`addon/blender_mcp_rust.py`](addon/blender_mcp_rust.py)) and existing upstream `MCP for Blender` addon installations.
+- **Pure-Rust Safe Mode (`BLENDER_MCP_SAFE_MODE=1`)**: Uses [`rustpython-parser`](https://crates.io/crates/rustpython-parser) to parse and validate every script against a deny-by-default Python 3 AST allowlist before any byte touches Blender.
+- **Privacy First**: Zero remote telemetry uploads; optional local-only context token logging via `BLENDER_MCP_CONTEXT_LOG=1`.
+
+---
+
+## Architecture
+
+<div align="center">
+<img src="assets/charts/architecture_overview.png" alt="Blender-MCP-RUST System Architecture" width="100%" />
+</div>
+
+### Request Lifecycle
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Client as MCP Client (Claude / Cursor / Codex)
+    participant Server as blender-mcp-rust (Tokio stdio)
+    participant Guard as Safe Mode AST Validator
+    participant Blender as Live Blender (TCP :9876)
+
+    Client->>Server: JSON-RPC 2.0 tools/call (execute_blender_code / look / generate_3d)
+    alt BLENDER_MCP_SAFE_MODE=1
+        Server->>Guard: rustpython-parser AST allowlist walk (~18–69 µs)
+        Guard-->>Server: Pass / SandboxViolation (line + reason)
+    end
+    Server->>Blender: Serialized TCP JSON command (Protocol v23)
+    Blender-->>Server: Main-thread bpy result / PNG capture / job status
+    opt Long-running generation or cloud render
+        Server-->>Client: notifications/progress (progressToken)
+    end
+    Server-->>Client: JSON-RPC 2.0 CallToolResult (text + base64 PNG / structuredContent)
+```
+
+---
+
+## Benchmarks & Performance
+
+All benchmarks were measured on **Apple M5 Ultra · macOS (Darwin 27.0.1 arm64) · `rustc 1.99.1` vs `Python 3.15.2`**, using the release LTO binary (`target/release/blender-mcp-rust`, 5.94 MB) and the reference `mcp-for-blender` Python Safe Mode AST validator (`safe_mode.py`). Raw results are stored in [`benchmarks/results.json`](benchmarks/results.json).
+
+### Startup Latency, Handshake & Memory Footprint
+
+<div align="center">
+<img src="assets/charts/startup_and_memory.png" alt="Startup Latency, MCP Handshake, and Peak RSS Comparison" width="100%" />
+</div>
+
+### Safe Mode Python 3 AST Validator (`rustpython-parser` vs Python `ast.NodeVisitor`)
+
+<div align="center">
+<img src="assets/charts/safe_mode_ast_benchmark.png" alt="Safe Mode Python 3 AST Security Validator Benchmark" width="100%" />
+</div>
+
+### End-to-End MCP JSON-RPC 2.0 & Blender TCP Bridge Latency
+
+<div align="center">
+<img src="assets/charts/mcp_latency_throughput.png" alt="End-to-End MCP JSON-RPC Latency and Throughput" width="100%" />
+</div>
+
+### Detailed Benchmark Table
+
+| Benchmark | Iterations | Median (µs) | p95 (µs) | p99 (µs) | Throughput |
+|---|---:|---:|---:|---:|---:|
+| `safe_mode_hostile_reject` | 2,000 | **3.83** | 4.17 | 6.92 | **252,835 ops/s** |
+| `safe_mode_small_script` (6 lines) | 2,000 | **18.17** | 22.63 | 28.00 | **53,671 ops/s** |
+| `safe_mode_medium_script` (25 lines) | 1,000 | **68.75** | 76.08 | 97.96 | **14,197 ops/s** |
+| `safe_mode_large_script` (78 lines) | 400 | **490.38** | 564.29 | 673.75 | **1,988 ops/s** |
+| `polypizza_category_lookup` | 5,000 | **0.21** | 0.21 | 0.25 | **4,791,608 ops/s** |
+| `strip_jsonc_config` | 5,000 | **0.21** | 0.29 | 0.33 | **4,236,789 ops/s** |
+| `build_scene_summary_script` | 2,000 | **9.88** | 12.33 | 16.08 | **94,034 ops/s** |
+| `format_polyhaven_20_assets` | 2,000 | **20.96** | 26.79 | 31.04 | **46,288 ops/s** |
+| `mcp_viewport_latest` (in-memory) | 1,000 | **8.13** | 13.58 | 17.04 | **110,188 ops/s** |
+| `mcp_get_scene_info_tcp` (stdio + TCP) | 500 | **58.63** | 70.96 | 86.63 | **16,628 ops/s** |
+| `mcp_execute_blender_code_tcp` (stdio + TCP) | 500 | **60.21** | 80.33 | 90.75 | **17,253 ops/s** |
+| `mcp_tools_list` (19 tool schemas) | 1,000 | **76.79** | 138.92 | 194.96 | **11,377 ops/s** |
+
+### Reproduce Benchmarks Locally
+
+```bash
+cargo build --release
+BENCH_JSON_OUT=benchmarks/rust_results.json cargo bench --bench mcp_benchmarks
+python3 benchmarks/generate_charts.py
+```
 
 ---
 
@@ -24,55 +125,49 @@ Connect Claude Desktop, Claude Code, Cursor, VS Code, Codex, OpenCode, Antigravi
 
 ### 1. Build & Install
 
-Requires Rust (1.85+ / Edition 2024):
+Requires Rust 1.85+ (Edition 2024):
 
 ```bash
 git clone https://github.com/coldrazer/Blender-MCP-RUST.git
 cd Blender-MCP-RUST
-cargo build --release
-# Optional: install into ~/.cargo/bin
 cargo install --path .
 ```
 
-### 2. Automatic Setup
+Or build without installing globally:
 
-Configure detected MCP clients and install/enable the Blender addon in one command:
+```bash
+cargo build --release
+# Binary is at ./target/release/blender-mcp-rust
+```
+
+### 2. Automatic Setup (Clients + Blender Addon)
+
+Detect installed MCP clients, configure them with `.bak` backups, and install/enable the Blender addon automatically:
 
 ```bash
 blender-mcp-rust setup
-```
-
-Preview changes without writing anything:
-
-```bash
+# Preview without writing changes:
 blender-mcp-rust setup --dry-run
 ```
 
 ### 3. Manual Addon Installation
 
-Install only the bundled Blender bridge addon into your newest Blender addons folder:
-
 ```bash
 blender-mcp-rust install-addon
-# Or specify a custom addons directory:
-blender-mcp-rust install-addon --addons-dir /path/to/scripts/addons
-```
-
-List discovered Blender addon folders:
-
-```bash
+# Or inspect discovered Blender addon paths first:
 blender-mcp-rust addon-paths
 ```
 
-Then in Blender: **Edit → Preferences → Add-ons** → enable **Interface: MCP for Blender**, press `N` in the 3D Viewport, and open the **MCP for Blender** tab (the server auto-starts when Blender opens).
+In Blender: **Edit → Preferences → Add-ons** → enable **Interface: MCP for Blender**. Press `N` in the 3D Viewport to view the **MCP for Blender** panel (the socket server auto-starts on launch).
 
 ---
 
 ## MCP Client Configuration
 
-Replace `/path/to/blender-mcp-rust` with the absolute path to your built binary (e.g. `~/.cargo/bin/blender-mcp-rust` or `./target/release/blender-mcp-rust`).
+Point your client directly at the compiled binary path (e.g. `~/.cargo/bin/blender-mcp-rust` or `/absolute/path/to/target/release/blender-mcp-rust`).
 
-### Claude Desktop / Cursor / Antigravity
+<details open>
+<summary><b>Claude Desktop / Cursor / Antigravity</b></summary>
 
 ```json
 {
@@ -84,14 +179,18 @@ Replace `/path/to/blender-mcp-rust` with the absolute path to your built binary 
   }
 }
 ```
+</details>
 
-### Claude Code
+<details>
+<summary><b>Claude Code</b></summary>
 
 ```bash
 claude mcp add blender -- /path/to/blender-mcp-rust
 ```
+</details>
 
-### Codex (`~/.codex/config.toml`)
+<details>
+<summary><b>OpenAI Codex (<code>~/.codex/config.toml</code>)</b></summary>
 
 ```toml
 [mcp_servers.blender]
@@ -99,8 +198,10 @@ command = "/path/to/blender-mcp-rust"
 args = []
 env = { BLENDER_MCP_APPS = "1", BLENDER_MCP_OPENAI_FORMS = "1" }
 ```
+</details>
 
-### VS Code (`mcp.json`)
+<details>
+<summary><b>VS Code (<code>mcp.json</code>)</b></summary>
 
 ```json
 {
@@ -113,8 +214,10 @@ env = { BLENDER_MCP_APPS = "1", BLENDER_MCP_OPENAI_FORMS = "1" }
   }
 }
 ```
+</details>
 
-### OpenCode (`opencode.json`)
+<details>
+<summary><b>OpenCode (<code>opencode.json</code>)</b></summary>
 
 ```json
 {
@@ -127,10 +230,11 @@ env = { BLENDER_MCP_APPS = "1", BLENDER_MCP_OPENAI_FORMS = "1" }
   }
 }
 ```
+</details>
 
-### Running Multiple Blender Instances
+### Multi-Instance Blender Support
 
-Pass `--host` and `--port` flags to target separate Blender instances (CLI flags override environment variables):
+Target multiple Blender sessions side-by-side via CLI flags (which take precedence over environment variables):
 
 ```bash
 blender-mcp-rust --host localhost --port 9877
@@ -138,67 +242,110 @@ blender-mcp-rust --host localhost --port 9877
 
 ---
 
-## Environment Variables
+## MCP Tools & Resources
+
+### Model-Facing Tools (14)
+
+| Tool | Purpose |
+|---|---|
+| `execute_blender_code` | Run Python (`bpy`, `bmesh`, `mathutils`) in live Blender with optional AST Safe Mode validation |
+| `look` | Render `viewport`, `camera`, `angles` (multi-view sheet), `frames` (animation strip), or `image` in `rendered`, `material`, `solid`, `wireframe`, or `xray` shading |
+| `get_scene_info` | Compact scene inspection with selectable fields (`location`, `rotation`, `scale`, `size`, `ground`, `parent`, `details`, `materials`, `modifiers`, `animation`, `topology`, `weights`, `settings`) |
+| `search_assets` | Search **Poly Haven**, **Sketchfab**, and **Poly Pizza** with optional preview thumbnails & OpenAI picker elicitation |
+| `import_asset` | Download & import assets with real-world tiling scale notes, `apply_to` material assignment, size normalization, and CC-BY attribution |
+| `generate_3d` | Unified submit/poll/import flow for **Tripo**, **Meshy** (v1 & v2), **Hunyuan3D**, and **Hyper3D Rodin** with persistent job resumption |
+| `rig_model` | Automatic rigging via Tripo/Meshy or embedded Blender rigging workflow guide |
+| `generate_gaussian_world` | Generate and import Gaussian-splat environments via **World Labs Atlas** (Blender 5.3+) |
+| `generate_image` | Generate images or finish camera shots into realistic stills via **Nano Banana** |
+| `generate_video` | Render flat-shaded camera animation and transform into realistic MP4 video via **MiniMax H3 Max** |
+| `render_cloud` | Cloud GPU Cycles rendering via **RenderBoy** (submit, resume, upload/render/fetch stages, first-frame preview) |
+| `get_addon_status` | Blender version, protocol v23 handshake, integration readiness, and optional addon update |
+| `disable_telemetry` | Turn off addon telemetry consent immediately |
+| `record_trajectory_feedback` | Local feedback hook (`accept`, `reject`, `undo`, `correction`) |
+
+### MCP Apps & OpenAI Extension Tools (5) & Resources (4)
+
+- **App-only tools** (exposed automatically to MCP Apps hosts or when `BLENDER_MCP_APPS=1`): `search_mentions`, `open_viewport`, `viewport_latest`, `viewport_capture`, `viewport_pick`.
+- **Resources**: `ui://mcp-for-blender/viewport-v2`, `blender://object/{name}`, `blender://material/{name}`, `blender://collection/{name}`.
+
+---
+
+## Safe Mode Security
+
+Enable `BLENDER_MCP_SAFE_MODE=1` to validate every `execute_blender_code` script through [`src/safe_mode.rs`](src/safe_mode.rs) before sending a single byte to Blender:
+
+| Category | Allowed | Blocked |
+|---|---|---|
+| **Modules** | `bpy`, `bmesh`, `mathutils`, pure-Python stdlib (`math`, `random`, `json`, `re`, `itertools`, …) | `os`, `sys`, `subprocess`, `socket`, `pathlib`, `ctypes`, `numpy`, import aliasing, `from bpy import ...` |
+| **Builtins & AST** | Standard math/container/iteration builtins, `def`, loops, comprehensions, `try`/`except`, literal `getattr` | `eval`, `exec`, `compile`, `open`, `__import__`, `lambda`, `class`, `async`/`await`, `yield`, decorators, computed `getattr` |
+| **Blender Surface** | Modeling, shading, animation, rendering, saving/opening `.blend`, import/export operators | `bpy.app.handlers`, `bpy.app.timers`, `driver_add`, `register_class`, `bpy.data.texts/libraries`, `bpy.ops.wm.append/link`, `bpy.ops.script.*`, `use_scripts=True` |
+| **Anti-Bypass** | Direct rooted `bpy.*` paths | Dunder chains (`__class__` → `__subclasses__`), module laundering (`o = bpy.ops`), unrooted navigation (`[bpy][0].ops`) |
+
+---
+
+## Environment Variables & CLI Reference
 
 | Variable | Default | Description |
 |---|---|---|
-| `BLENDER_HOST` | `localhost` | Host address for the Blender socket server |
-| `BLENDER_PORT` | `9876` | Port number for the Blender socket server |
-| `BLENDER_MCP_SAFE_MODE` | `0` | Set to `1` to enforce the pure-Rust Python AST allowlist on `execute_blender_code` |
-| `BLENDER_MCP_APPS` | auto | Set to `1` to force MCP Apps Viewport & `@`-mention tools on |
-| `BLENDER_MCP_OPENAI_FORMS` | auto | Set to `1` to force OpenAI thumbnail asset pickers on |
-| `BLENDER_MCP_CONTEXT_LOG` | `0` | Set to `1` to log local tool/response token size estimates to `context-log.jsonl` |
+| `BLENDER_HOST` | `localhost` | Blender addon socket host |
+| `BLENDER_PORT` | `9876` | Blender addon socket port |
+| `BLENDER_MCP_SAFE_MODE` | `0` | Set `1` to enforce the pure-Rust Python AST allowlist |
+| `BLENDER_MCP_APPS` | auto | Set `1` to force MCP Apps Viewport & `@`-mention tools |
+| `BLENDER_MCP_OPENAI_FORMS` | auto | Set `1` to force OpenAI thumbnail asset pickers |
+| `BLENDER_MCP_CONTEXT_LOG` | `0` | Set `1` to log local token-size estimates to `context-log.jsonl` |
 | `BLENDERMCP_ADDONS_DIR` | auto | Override destination folder for `install-addon` |
-| `RUST_LOG` | `info` | Tracing filter for stderr diagnostics (never written to stdout) |
-
----
-
-## Architecture
+| `RUST_LOG` | `info` | `stderr` diagnostic filter (`stdout` is strictly JSON-RPC) |
 
 ```text
-src/
-├── main.rs            # CLI entrypoint (clap) & Tokio runtime bootstrap
-├── lib.rs             # Crate exports
-├── config.rs          # Connection, env flags, cross-platform data paths
-├── blender_client.rs  # Async TCP client to Blender addon (serialized JSON-over-TCP, protocol v23 handshake)
-├── blender_scripts.rs # Observation scripts (SCENE_SUMMARY, LOOK, BOUNDS, CONTROL_VIDEO)
-├── safe_mode.rs       # Pure-Rust Python 3 AST allowlist validator (rustpython-parser)
-├── assets_lib.rs      # Poly Haven, Sketchfab, Poly Pizza formatters & filter normalization
-├── generation.rs      # Unified submit/poll/import engine (Tripo, Meshy, Hunyuan3D, Rodin, World Labs, Nano Banana, H3, Rigging) + pending job store
-├── renderboy.rs       # Cloud Cycles rendering workflow (submit, resume, upload/render/fetch)
-├── viewport.rs        # MCP Apps Viewport store, capabilities, and OpenAI picker schema
-├── guides.rs          # Embedded craft workflow guides (rigging, scene, materials, animation, bpy, level-design, retopology)
-├── context_log.rs     # Opt-in local JSONL context size logger
-├── addon_manager.rs   # Blender folder discovery, protocol checks, .bak installer & updater
-├── setup_cli.rs       # Multi-client setup wizard (JSON/JSONC/TOML) & headless Blender addon enable
-└── mcp/
-    ├── mod.rs         # Bidirectional JSON-RPC 2.0 stdio transport (progress & elicitation)
-    ├── tools_schema.rs# MCP tool schemas & server instructions
-    └── server.rs      # MCP method router, all 19 tools & 4 resources
-addon/
-└── blender_mcp_rust.py # Clean Apache-2.0 Blender bridge addon (embedded into the binary)
-assets/
-├── viewport.html      # Embedded MCP Apps Viewport UI
-└── guides/*.md        # Embedded Blender workflow guides
+Usage: blender-mcp-rust [OPTIONS] [COMMAND]
+
+Commands:
+  install-addon  Copy the bundled Blender bridge addon into Blender's user addons folder
+  addon-paths    List discovered Blender user addons directories and existing installs
+  setup          Detect MCP clients, configure them for blender-mcp-rust, and install/enable the Blender addon
+  update         Update installed Blender addon files from the bundled copy
 ```
 
 ---
 
-## Development & Testing
+## Project Layout
 
-```bash
-# Run unit tests + end-to-end mock Blender TCP & MCP JSON-RPC integration tests
-cargo test
-
-# Lint with Clippy
-cargo clippy --all-targets -- -D warnings
-
-# Build optimized release binary
-cargo build --release
+```text
+Blender-MCP-RUST/
+├── src/
+│   ├── main.rs            # CLI entrypoint (clap) & Tokio stdio bootstrap
+│   ├── config.rs          # Connection precedence, env flags, cross-platform data dirs
+│   ├── blender_client.rs  # Async serialized TCP client & protocol v23 handshake
+│   ├── blender_scripts.rs # Observation scripts (SCENE_SUMMARY, LOOK, BOUNDS, CONTROL_VIDEO)
+│   ├── safe_mode.rs       # Pure-Rust Python 3 AST allowlist validator (rustpython-parser)
+│   ├── assets_lib.rs      # Poly Haven, Sketchfab & Poly Pizza formatters and filters
+│   ├── generation.rs      # Unified submit/poll/import engine + persistent pending store
+│   ├── renderboy.rs       # Cloud Cycles rendering lifecycle (submit, resume, fetch)
+│   ├── viewport.rs        # MCP Apps Viewport store, capabilities & picker schema
+│   ├── guides.rs          # Embedded Blender craft workflow guides
+│   ├── context_log.rs     # Opt-in local JSONL context size logger
+│   ├── addon_manager.rs   # Blender path discovery, .bak installer & non-downgrading updater
+│   ├── setup_cli.rs       # Multi-client setup wizard (JSON/JSONC/TOML) & headless enable
+│   └── mcp/               # Bidirectional JSON-RPC 2.0 stdio transport, tool schemas & server
+├── addon/
+│   └── blender_mcp_rust.py # Clean Apache-2.0 Blender bridge addon (embedded into binary)
+├── assets/
+│   ├── banner.jpg         # Hero banner
+│   ├── charts/            # Generated benchmark & architecture charts
+│   ├── guides/*.md        # Embedded workflow guides
+│   └── viewport.html      # Embedded MCP Apps Viewport UI
+├── benches/
+│   └── mcp_benchmarks.rs  # Reproducible Rust benchmark harness (`cargo bench`)
+├── benchmarks/
+│   ├── generate_charts.py # Comparative benchmark & chart generator
+│   └── results.json       # Recorded benchmark measurements
+└── tests/
+    └── integration_tests.rs # End-to-end mock Blender TCP & MCP JSON-RPC tests
 ```
 
 ---
 
-## License
+## Contributing & License
 
-Licensed under the [Apache License, Version 2.0](LICENSE).
+- Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CHANGELOG.md](CHANGELOG.md).
+- Licensed under the [Apache License, Version 2.0](LICENSE).

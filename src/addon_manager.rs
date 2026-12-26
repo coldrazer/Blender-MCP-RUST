@@ -4,9 +4,7 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::config::{
-    ENV_ADDONS_DIR, ENV_BLENDER_USER_ADDONS, EXPECTED_ADDON_PROTOCOL_VERSION,
-};
+use crate::config::{ENV_ADDONS_DIR, ENV_BLENDER_USER_ADDONS, EXPECTED_ADDON_PROTOCOL_VERSION};
 
 pub const BUNDLED_ADDON: &str = include_str!("../addon/blender_mcp_rust.py");
 const INSTALLED_FILENAME: &str = "blender_mcp.py";
@@ -46,14 +44,17 @@ pub struct AddonUpdate {
 
 pub fn addon_release_key(text: &str) -> Option<ReleaseKey> {
     let bl_pos = text.find("bl_info = {")?;
-    let version_re = Regex::new(r#""version":\s*\((\d+)\s*,\s*(\d+)(?:\s*,\s*(\d+))?\s*\)"#).ok()?;
+    let version_re =
+        Regex::new(r#""version":\s*\((\d+)\s*,\s*(\d+)(?:\s*,\s*(\d+))?\s*\)"#).ok()?;
     let proto_re = Regex::new(r"ADDON_PROTOCOL_VERSION\s*=\s*(\d+)").ok()?;
     let ver = version_re.captures(&text[bl_pos..])?;
     let proto = proto_re.captures(text)?;
     Some((
         ver[1].parse().ok()?,
         ver[2].parse().ok()?,
-        ver.get(3).and_then(|m| m.as_str().parse().ok()).unwrap_or(0),
+        ver.get(3)
+            .and_then(|m| m.as_str().parse().ok())
+            .unwrap_or(0),
         proto[1].parse().ok()?,
     ))
 }

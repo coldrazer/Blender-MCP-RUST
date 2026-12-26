@@ -1,0 +1,160 @@
+{
+  "environment": {
+    "cpu": "Apple M5 Ultra",
+    "os": "Darwin 27.0.1 (arm64)",
+    "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "python": "Python 3.15.2",
+    "python_validator": "Python (mcp-for-blender safe_mode.py)",
+    "release_binary_mb": 5.94
+  },
+  "startup": {
+    "rust_cli_ms": 3.43,
+    "rust_cli_p95_ms": 4.61,
+    "python_cli_ms": 12.85,
+    "python_cli_p95_ms": 13.32,
+    "rust_mcp_handshake_ms": 5.37,
+    "rust_mcp_handshake_p95_ms": 6.19,
+    "python_mcp_baseline_ms": 64.77,
+    "python_mcp_baseline_p95_ms": 75.78
+  },
+  "memory": {
+    "rust_rss_mb": 6.61,
+    "python_rss_mb": 28.41
+  },
+  "rust_benchmarks": [
+    {
+      "iterations": 2000,
+      "mean_us": 18.63,
+      "median_us": 18.17,
+      "name": "safe_mode_small_script",
+      "ops_per_sec": 53670.9,
+      "p95_us": 22.63,
+      "p99_us": 28.0
+    },
+    {
+      "iterations": 1000,
+      "mean_us": 70.44,
+      "median_us": 68.75,
+      "name": "safe_mode_medium_script",
+      "ops_per_sec": 14197.4,
+      "p95_us": 76.08,
+      "p99_us": 97.96
+    },
+    {
+      "iterations": 400,
+      "mean_us": 502.99,
+      "median_us": 490.38,
+      "name": "safe_mode_large_script",
+      "ops_per_sec": 1988.1,
+      "p95_us": 564.29,
+      "p99_us": 673.75
+    },
+    {
+      "iterations": 2000,
+      "mean_us": 3.96,
+      "median_us": 3.83,
+      "name": "safe_mode_hostile_reject",
+      "ops_per_sec": 252834.9,
+      "p95_us": 4.17,
+      "p99_us": 6.92
+    },
+    {
+      "iterations": 2000,
+      "mean_us": 21.6,
+      "median_us": 20.96,
+      "name": "format_polyhaven_20_assets",
+      "ops_per_sec": 46288.0,
+      "p95_us": 26.79,
+      "p99_us": 31.04
+    },
+    {
+      "iterations": 5000,
+      "mean_us": 0.21,
+      "median_us": 0.21,
+      "name": "polypizza_category_lookup",
+      "ops_per_sec": 4791608.2,
+      "p95_us": 0.21,
+      "p99_us": 0.25
+    },
+    {
+      "iterations": 5000,
+      "mean_us": 0.24,
+      "median_us": 0.21,
+      "name": "strip_jsonc_config",
+      "ops_per_sec": 4236789.1,
+      "p95_us": 0.29,
+      "p99_us": 0.33
+    },
+    {
+      "iterations": 2000,
+      "mean_us": 10.63,
+      "median_us": 9.88,
+      "name": "build_scene_summary_script",
+      "ops_per_sec": 94034.4,
+      "p95_us": 12.33,
+      "p99_us": 16.08
+    },
+    {
+      "iterations": 1000,
+      "mean_us": 87.9,
+      "median_us": 76.79,
+      "name": "mcp_tools_list",
+      "ops_per_sec": 11377.1,
+      "p95_us": 138.92,
+      "p99_us": 194.96
+    },
+    {
+      "iterations": 1000,
+      "mean_us": 9.08,
+      "median_us": 8.13,
+      "name": "mcp_viewport_latest",
+      "ops_per_sec": 110188.3,
+      "p95_us": 13.58,
+      "p99_us": 17.04
+    },
+    {
+      "iterations": 500,
+      "mean_us": 57.96,
+      "median_us": 60.21,
+      "name": "mcp_execute_blender_code_tcp",
+      "ops_per_sec": 17253.0,
+      "p95_us": 80.33,
+      "p99_us": 90.75
+    },
+    {
+      "iterations": 500,
+      "mean_us": 60.14,
+      "median_us": 58.63,
+      "name": "mcp_get_scene_info_tcp",
+      "ops_per_sec": 16628.2,
+      "p95_us": 70.96,
+      "p99_us": 86.63
+    }
+  ],
+  "python_safe_mode": {
+    "safe_mode_small_script": {
+      "median_us": 147.42,
+      "p95_us": 171.54,
+      "mean_us": 151.45,
+      "ops_per_sec": 6602.7
+    },
+    "safe_mode_medium_script": {
+      "median_us": 755.48,
+      "p95_us": 842.71,
+      "mean_us": 767.92,
+      "ops_per_sec": 1302.2
+    },
+    "safe_mode_large_script": {
+      "median_us": 4407.0,
+      "p95_us": 6300.63,
+      "mean_us": 4752.26,
+      "ops_per_sec": 210.4
+    },
+    "safe_mode_hostile_reject": {
+      "median_us": 66.35,
+      "p95_us": 69.0,
+      "mean_us": 62.7,
+      "ops_per_sec": 15947.8
+    }
+  }
+}

@@ -1,6 +1,6 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
-use crate::viewport::{viewport_icon_json, VIEWPORT_TITLE, VIEWPORT_URI};
+use crate::viewport::{VIEWPORT_TITLE, VIEWPORT_URI, viewport_icon_json};
 
 pub const SERVER_INSTRUCTIONS: &str = r#"MCP for Blender drives the user's live Blender. execute_blender_code runs Python there
 with the full bpy API, so anything Blender can do, you can do; look shows you the result.
