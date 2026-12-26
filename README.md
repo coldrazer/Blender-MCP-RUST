@@ -42,6 +42,16 @@
 
 ---
 
+## Made With Blender MCP RUST
+
+A castle scene built through the MCP server and rendered in Blender, 2026 12 26. Stone towers with slate roofs, lit windows, a drawbridge over a reflective moat, and low sun lighting, all driven through MCP tool calls rather than manual Blender work.
+
+![Castle scene built through Blender MCP RUST and rendered in Blender](assets/gallery/castle_render.png)
+
+More verification detail in [VERIFICATION.md](VERIFICATION.md).
+
+---
+
 ## Architecture
 
 <div align="center">

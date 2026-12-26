@@ -75,3 +75,22 @@ What that proves, step by step:
 The benchmark numbers in the README were measured on Apple M5 Ultra with
 Blender 5.3 on macOS. This Linux run does not reproduce or confirm those
 numbers. It confirms correctness on Linux with Blender 5.0.1 only.
+
+## 2026 12 26, Castle render through the MCP
+
+A full castle scene was built through the MCP server and rendered in
+Blender on 2026 12 26, reported by the project owner with the render
+itself as evidence. The image is published in this repo at
+`assets/gallery/castle_render.png` and shown in the README gallery
+section.
+
+The scene shows nine stone towers with slate conical roofs and red
+flags, lit windows, a drawbridge over a moat with reflections, pine
+trees, rolling hills, and low sun shadows. It exercises the creative
+end of the pipeline that the smoke test does not: sustained scene
+building through MCP tool calls, materials and lighting, and a final
+Blender render.
+
+Provenance note: this entry rests on the owner report plus the render
+image. It was not independently reproduced by the Linux verification
+run above.
