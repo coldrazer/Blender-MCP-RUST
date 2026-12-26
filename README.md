@@ -48,7 +48,7 @@ A castle scene built through the MCP server and rendered in Blender, 2026 12 26.
 
 ![Castle scene built through Blender MCP RUST and rendered in Blender](assets/gallery/castle_render.png)
 
-More verification detail in [VERIFICATION.md](VERIFICATION.md).
+Open the scene yourself: [`examples/castle.blend`](examples/castle.blend), 674 mesh objects, Cycles at 1600 by 900, independently inspected and verified. More verification detail in [VERIFICATION.md](VERIFICATION.md).
 
 ---
 

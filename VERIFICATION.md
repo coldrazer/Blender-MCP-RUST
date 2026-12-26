@@ -91,6 +91,33 @@ end of the pipeline that the smoke test does not: sustained scene
 building through MCP tool calls, materials and lighting, and a final
 Blender render.
 
-Provenance note: this entry rests on the owner report plus the render
-image. It was not independently reproduced by the Linux verification
-run above.
+Provenance note: this entry began as an owner report plus the render
+image. It has since been upgraded to independently verified, see the
+next section.
+
+### Independent inspection of castle.blend
+
+The scene file itself, `examples/castle.blend` in this repo, was
+opened cold on a separate Linux host running Blender 5.0.1, with
+automatic script execution disabled, and inspected directly. A file
+saved from Blender 5.3 opened in 5.0.1 without errors.
+
+What the inspection found, against the build report:
+
+| Claim | In the file |
+| --- | --- |
+| 674 objects built | 674 mesh objects, plus 4 lights and 1 camera, 679 total |
+| Cycles render | Render engine is Cycles |
+| 1600 by 900 | Resolution 1600 by 900 at 100 percent |
+| 64 samples | Cycles samples 64 |
+| Denoised | Denoising on |
+| AgX | View transform AgX |
+| CastleCamera framing the scene | Scene camera is named CastleCamera |
+| Portcullis, shield, well, drawbridge | Objects matching each name are present |
+
+Materials in the file number 16, and the named object samples match
+the reported build: curtain walls and watchtowers, the gatehouse,
+the central keep, the moat and bridge, and the surrounding landscape.
+
+Verdict: the castle build report is verified against the actual
+scene file, not just the rendered image.
