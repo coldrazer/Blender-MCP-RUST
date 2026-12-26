@@ -11,6 +11,7 @@
 *Protocol v23 wire-compatible rebuild of [`ahujasid/mcp-for-blender`](https://github.com/ahujasid/mcp-for-blender) — compiled into a single 5.9 MB native binary with a built-in pure-Rust Python 3 AST Safe Mode validator.*
 
 [![CI](https://github.com/coldrazer/Blender-MCP-RUST/actions/workflows/ci.yml/badge.svg)](https://github.com/coldrazer/Blender-MCP-RUST/actions/workflows/ci.yml)
+[![Release](https://github.com/coldrazer/Blender-MCP-RUST/actions/workflows/release.yml/badge.svg)](https://github.com/coldrazer/Blender-MCP-RUST/releases)
 [![Rust](https://img.shields.io/badge/Rust-Edition%202024-DE5833?logo=rust&logoColor=white)](Cargo.toml)
 [![Protocol](https://img.shields.io/badge/Blender%20Protocol-v23-EA7600?logo=blender&logoColor=white)](src/blender_client.rs)
 [![MCP](https://img.shields.io/badge/MCP-JSON--RPC%202.0-38BDF8)](src/mcp/mod.rs)
@@ -35,7 +36,7 @@
 | **Deployment Artifact** | **1 binary (5.9 MB)** | Python + `uv` + venv | **Zero runtime deps** |
 
 - **Zero Python/uv friction on the server side**: No `spawn uvx ENOENT`, conda conflicts, or virtualenv drift.
-- **Full Protocol v23 Compatibility**: Works out of the box with both the bundled Apache-2.0 bridge addon ([`addon/blender_mcp_rust.py`](addon/blender_mcp_rust.py)) and existing upstream `MCP for Blender` addon installations.
+- **Full Protocol v23 Compatibility**: Works out of the box with both the bundled Apache-2.0 bridge addon ([`addon/blender_mcp_rust.py`](addon/blender_mcp_rust.py), including standalone Poly Haven, Sketchfab, Poly Pizza, Meshy, Tripo, Hyper3D Rodin, Hunyuan3D, and fal.ai own-key handlers) and existing upstream `MCP for Blender` addon installations.
 - **Pure-Rust Safe Mode (`BLENDER_MCP_SAFE_MODE=1`)**: Uses [`rustpython-parser`](https://crates.io/crates/rustpython-parser) to parse and validate every script against a deny-by-default Python 3 AST allowlist before any byte touches Blender.
 - **Privacy First**: Zero remote telemetry uploads; optional local-only context token logging via `BLENDER_MCP_CONTEXT_LOG=1`.
 
@@ -123,7 +124,23 @@ python3 benchmarks/generate_charts.py
 
 ## Quickstart
 
-### 1. Build & Install
+### One-Line Install (Prebuilt Binary + Auto-Setup)
+
+**macOS / Linux:**
+
+```bash
+curl -LsSf https://raw.githubusercontent.com/coldrazer/Blender-MCP-RUST/main/install.sh | sh
+```
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/coldrazer/Blender-MCP-RUST/main/install.ps1 | iex
+```
+
+Downloads the verified prebuilt binary from [GitHub Releases](https://github.com/coldrazer/Blender-MCP-RUST/releases) (falling back to `cargo install` if no binary exists for your target) and runs `blender-mcp-rust setup`.
+
+### Or Build from Source
 
 Requires Rust 1.85+ (Edition 2024):
 
@@ -133,14 +150,7 @@ cd Blender-MCP-RUST
 cargo install --path .
 ```
 
-Or build without installing globally:
-
-```bash
-cargo build --release
-# Binary is at ./target/release/blender-mcp-rust
-```
-
-### 2. Automatic Setup (Clients + Blender Addon)
+### Automatic Setup (Clients + Blender Addon)
 
 Detect installed MCP clients, configure them with `.bak` backups, and install/enable the Blender addon automatically:
 
@@ -150,12 +160,21 @@ blender-mcp-rust setup
 blender-mcp-rust setup --dry-run
 ```
 
-### 3. Manual Addon Installation
+### Manual Addon Installation
 
 ```bash
 blender-mcp-rust install-addon
 # Or inspect discovered Blender addon paths first:
 blender-mcp-rust addon-paths
+```
+
+### Live Blender E2E Smoke Test
+
+Verify the compiled release binary directly against your local Blender installation:
+
+```bash
+cargo build --release
+python3 scripts/live_blender_smoke.py
 ```
 
 In Blender: **Edit → Preferences → Add-ons** → enable **Interface: MCP for Blender**. Press `N` in the 3D Viewport to view the **MCP for Blender** panel (the socket server auto-starts on launch).
