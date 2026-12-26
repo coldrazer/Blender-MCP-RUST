@@ -112,12 +112,35 @@ All benchmarks were measured on **Apple M5 Ultra · macOS (Darwin 27.0.1 arm64) 
 | `mcp_execute_blender_code_tcp` (stdio + TCP) | 500 | **60.21** | 80.33 | 90.75 | **17,253 ops/s** |
 | `mcp_tools_list` (19 tool schemas) | 1,000 | **76.79** | 138.92 | 194.96 | **11,377 ops/s** |
 
+### Live Blender 5.3.0 End-to-End Benchmarks (Real `bpy` Execution)
+
+Measured live against **Blender 5.3.0** (`/Applications/Blender.app`) driven end-to-end by the installed `blender-mcp-rust 0.1.0` binary over stdio JSON-RPC 2.0 ↔ TCP Protocol v23 ↔ live Blender main thread ([`benchmarks/live_blender_results.json`](benchmarks/live_blender_results.json)):
+
+<div align="center">
+<img src="assets/charts/live_blender_benchmark.png" alt="Live Blender 5.3.0 End-to-End MCP Benchmarks" width="100%" />
+</div>
+
+| Live Blender 5.3.0 Workload | Iters | Median (ms) | p95 (ms) | p99 (ms) | Throughput |
+|---|---:|---:|---:|---:|---:|
+| Safe Mode Block (`import os`, blocked in Rust AST) | 200 | **0.036** | 0.045 | 0.056 | **26,991 ops/s** |
+| `execute_blender_code` (noop print, Safe Mode ON) | 120 | **0.089** | 0.103 | 0.110 | **11,141 ops/s** |
+| `execute_blender_code` (noop print, Safe Mode OFF) | 120 | **0.121** | 0.152 | 0.232 | **7,935 ops/s** |
+| `resources/read` (`blender://object/Cube` + AABB) | 120 | **0.121** | 0.136 | 0.147 | **8,493 ops/s** |
+| PBR Principled BSDF material lookup & edit | 80 | **0.156** | 0.170 | 0.202 | **6,327 ops/s** |
+| Procedural 256-face `bmesh` grid generation | 80 | **0.452** | 0.541 | 0.634 | **2,214 ops/s** |
+| `bpy.ops.mesh.primitive_ico_sphere_add` + unlink | 60 | **0.530** | 0.633 | 0.871 | **1,841 ops/s** |
+| `get_addon_status` (handshake + 10 status probes) | 40 | **0.539** | 0.876 | 0.883 | **1,518 ops/s** |
+| `get_scene_info` (depsgraph + evaluated world AABB) | 80 | **0.946** | 1.109 | 1.249 | **1,037 ops/s** |
+| `get_scene_info` (full `bmesh` topology + materials) | 60 | **0.984** | 1.136 | 1.275 | **996 ops/s** |
+
 ### Reproduce Benchmarks Locally
 
 ```bash
 cargo build --release
 BENCH_JSON_OUT=benchmarks/rust_results.json cargo bench --bench mcp_benchmarks
 python3 benchmarks/generate_charts.py
+# Live Blender E2E benchmark (requires local Blender):
+python3 benchmarks/live_blender_benchmark.py
 ```
 
 ---

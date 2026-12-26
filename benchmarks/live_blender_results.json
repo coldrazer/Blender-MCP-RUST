@@ -1,0 +1,111 @@
+{
+  "environment": {
+    "cpu": "Apple M5 Ultra",
+    "os": "Darwin 27.0.1 (arm64)",
+    "blender_version": "5.3.0",
+    "rust_binary": "/Users/coldrazer/.cargo/bin/blender-mcp-rust",
+    "rust_binary_version": "blender-mcp-rust 0.1.0"
+  },
+  "benchmarks": [
+    {
+      "name": "live_safe_mode_hostile_block",
+      "label": "Safe Mode Block (Rust AST)\n(hostile import os rejected)",
+      "iterations": 200,
+      "median_ms": 0.036,
+      "mean_ms": 0.037,
+      "p95_ms": 0.045,
+      "p99_ms": 0.056,
+      "ops_per_sec": 26990.9
+    },
+    {
+      "name": "live_exec_noop_raw",
+      "label": "execute_blender_code\n(noop print, Safe Mode OFF)",
+      "iterations": 120,
+      "median_ms": 0.121,
+      "mean_ms": 0.126,
+      "p95_ms": 0.152,
+      "p99_ms": 0.232,
+      "ops_per_sec": 7934.6
+    },
+    {
+      "name": "live_exec_noop_safe_mode",
+      "label": "execute_blender_code\n(noop print, Safe Mode ON)",
+      "iterations": 120,
+      "median_ms": 0.089,
+      "mean_ms": 0.09,
+      "p95_ms": 0.103,
+      "p99_ms": 0.11,
+      "ops_per_sec": 11141.2
+    },
+    {
+      "name": "live_resource_object_read",
+      "label": "resources/read\n(blender://object/Cube)",
+      "iterations": 120,
+      "median_ms": 0.121,
+      "mean_ms": 0.118,
+      "p95_ms": 0.136,
+      "p99_ms": 0.147,
+      "ops_per_sec": 8492.6
+    },
+    {
+      "name": "live_pbr_shader_graph",
+      "label": "PBR Principled BSDF\n(node lookup + shader edit)",
+      "iterations": 80,
+      "median_ms": 0.156,
+      "mean_ms": 0.158,
+      "p95_ms": 0.17,
+      "p99_ms": 0.202,
+      "ops_per_sec": 6327.2
+    },
+    {
+      "name": "live_bmesh_procedural_256",
+      "label": "bmesh Procedural Mesh\n(grid 16x16 + normals + link)",
+      "iterations": 80,
+      "median_ms": 0.452,
+      "mean_ms": 0.452,
+      "p95_ms": 0.541,
+      "p99_ms": 0.634,
+      "ops_per_sec": 2213.6
+    },
+    {
+      "name": "live_get_scene_info_default",
+      "label": "get_scene_info\n(depsgraph + world AABB)",
+      "iterations": 80,
+      "median_ms": 0.946,
+      "mean_ms": 0.964,
+      "p95_ms": 1.109,
+      "p99_ms": 1.249,
+      "ops_per_sec": 1036.9
+    },
+    {
+      "name": "live_get_scene_info_topology",
+      "label": "get_scene_info\n(full bmesh topology + mats)",
+      "iterations": 60,
+      "median_ms": 0.984,
+      "mean_ms": 1.004,
+      "p95_ms": 1.136,
+      "p99_ms": 1.275,
+      "ops_per_sec": 995.7
+    },
+    {
+      "name": "live_primitive_create_delete",
+      "label": "Mesh Primitive Create+Delete\n(bpy.ops icosphere lifecycle)",
+      "iterations": 60,
+      "median_ms": 0.53,
+      "mean_ms": 0.543,
+      "p95_ms": 0.633,
+      "p99_ms": 0.871,
+      "ops_per_sec": 1840.9
+    },
+    {
+      "name": "live_get_addon_status",
+      "label": "get_addon_status\n(handshake + 10 status probes)",
+      "iterations": 40,
+      "median_ms": 0.539,
+      "mean_ms": 0.659,
+      "p95_ms": 0.876,
+      "p99_ms": 0.883,
+      "ops_per_sec": 1518.1
+    }
+  ]
+}
