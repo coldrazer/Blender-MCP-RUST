@@ -308,43 +308,6 @@ Commands:
 
 ---
 
-## Project Layout
-
-```text
-Blender-MCP-RUST/
-├── src/
-│   ├── main.rs            # CLI entrypoint (clap) & Tokio stdio bootstrap
-│   ├── config.rs          # Connection precedence, env flags, cross-platform data dirs
-│   ├── blender_client.rs  # Async serialized TCP client & protocol v23 handshake
-│   ├── blender_scripts.rs # Observation scripts (SCENE_SUMMARY, LOOK, BOUNDS, CONTROL_VIDEO)
-│   ├── safe_mode.rs       # Pure-Rust Python 3 AST allowlist validator (rustpython-parser)
-│   ├── assets_lib.rs      # Poly Haven, Sketchfab & Poly Pizza formatters and filters
-│   ├── generation.rs      # Unified submit/poll/import engine + persistent pending store
-│   ├── renderboy.rs       # Cloud Cycles rendering lifecycle (submit, resume, fetch)
-│   ├── viewport.rs        # MCP Apps Viewport store, capabilities & picker schema
-│   ├── guides.rs          # Embedded Blender craft workflow guides
-│   ├── context_log.rs     # Opt-in local JSONL context size logger
-│   ├── addon_manager.rs   # Blender path discovery, .bak installer & non-downgrading updater
-│   ├── setup_cli.rs       # Multi-client setup wizard (JSON/JSONC/TOML) & headless enable
-│   └── mcp/               # Bidirectional JSON-RPC 2.0 stdio transport, tool schemas & server
-├── addon/
-│   └── blender_mcp_rust.py # Clean Apache-2.0 Blender bridge addon (embedded into binary)
-├── assets/
-│   ├── banner.jpg         # Hero banner
-│   ├── charts/            # Generated benchmark & architecture charts
-│   ├── guides/*.md        # Embedded workflow guides
-│   └── viewport.html      # Embedded MCP Apps Viewport UI
-├── benches/
-│   └── mcp_benchmarks.rs  # Reproducible Rust benchmark harness (`cargo bench`)
-├── benchmarks/
-│   ├── generate_charts.py # Comparative benchmark & chart generator
-│   └── results.json       # Recorded benchmark measurements
-└── tests/
-    └── integration_tests.rs # End-to-end mock Blender TCP & MCP JSON-RPC tests
-```
-
----
-
 ## Contributing & License
 
 - Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CHANGELOG.md](CHANGELOG.md).
