@@ -1,0 +1,13 @@
+pub mod addon_manager;
+pub mod assets_lib;
+pub mod blender_client;
+pub mod blender_scripts;
+pub mod config;
+pub mod context_log;
+pub mod generation;
+pub mod guides;
+pub mod mcp;
+pub mod renderboy;
+pub mod safe_mode;
+pub mod setup_cli;
+pub mod viewport;
